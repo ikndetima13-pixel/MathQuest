@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MathQuest 🧮</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e17;
+    --surface: #1a1830;
+    --surface2: #252340;
+    --accent: #f7c948;
+    --accent2: #ff6b6b;
+    --accent3: #4ecdc4;
+    --text: #fffffe;
+    --muted: #a7a9be;
+    --easy: #4ecdc4;
+    --medium: #f7c948;
+    --hard: #ff6b6b;
+    --border: rgba(255,255,255,0.08);
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ---- Stars background ---- */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 15%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 55% 60%, rgba(255,255,255,0.25) 0%, transparent 100%),
+      radial-gradient(1px 1px at 30% 80%, rgba(255,255,255,0.35) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 70%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 5%  50%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 70% 90%, rgba(255,255,255,0.25) 0%, transparent 100%),
+      radial-gradient(2px 2px at 45% 10%, rgba(247,201,72,0.4) 0%, transparent 100%),
+      radial-gradient(2px 2px at 20% 40%, rgba(78,205,196,0.3) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 700px; margin: 0 auto; padding: 1.5rem; }
+
+  /* ---- Header ---- */
+  .logo {
+    text-align: center;
+    padding: 1.5rem 0 1rem;
+  }
+  .logo h1 {
+    font-size: 2.8rem;
+    font-weight: 900;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .logo p { color: var(--muted); font-size: 1rem; margin-top: 4px; }
+
+  /* ---- Score bar ---- */
+  .scorebar {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.75rem 1.25rem;
+    margin-bottom: 1.5rem;
+    font-size: 0.9rem;
+  }
+  .score-item { text-align: center; }
+  .score-item .label { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; }
+  .score-item .value { font-size: 1.4rem; font-weight: 800; font-family: 'Space Mono', monospace; color: var(--accent); }
+
+  /* ---- Screens ---- */
+  .screen { display: none; animation: fadeUp 0.35s ease; }
+  .screen.active { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ---- Cards ---- */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.75rem;
+    margin-bottom: 1.25rem;
+  }
+
+  /* ---- Buttons ---- */
+  .btn {
+    display: inline-block; width: 100%;
+    padding: 0.9rem 1.5rem;
+    border: none; border-radius: 12px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1.05rem; font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.12s, opacity 0.12s;
+    text-align: center;
+    letter-spacing: 0.3px;
+    margin-top: 0.5rem;
+  }
+  .btn:hover { transform: translateY(-2px); opacity: 0.92; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: #1a1830; }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-success { background: var(--easy); color: #1a1830; }
+  .btn-danger { background: var(--accent2); color: #fff; }
+
+  /* ---- Difficulty buttons ---- */
+  .diff-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-top: 1rem; }
+  .diff-btn {
+    padding: 1rem 0.5rem; border-radius: 12px; border: 2px solid transparent;
+    cursor: pointer; font-family: 'Nunito', sans-serif; font-size: 1rem; font-weight: 800;
+    transition: all 0.15s; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .diff-btn .emoji { font-size: 1.6rem; }
+  .diff-btn.easy  { background: rgba(78,205,196,0.12); color: var(--easy); }
+  .diff-btn.medium{ background: rgba(247,201,72,0.12); color: var(--medium); }
+  .diff-btn.hard  { background: rgba(255,107,107,0.12); color: var(--hard); }
+  .diff-btn.selected { border-color: currentColor; transform: scale(1.04); }
+
+  /* ---- Section titles ---- */
+  .section-title {
+    font-size: 1.3rem; font-weight: 800; margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title .tag {
+    font-size: 0.7rem; padding: 3px 10px; border-radius: 50px;
+    background: var(--accent); color: #1a1830; font-weight: 700;
+    letter-spacing: 0.5px; text-transform: uppercase;
+  }
+
+  /* ---- Daily problem ---- */
+  .problem-display {
+    font-family: 'Space Mono', monospace;
+    font-size: 2.5rem; font-weight: 700;
+    text-align: center; padding: 1.5rem 0;
+    color: var(--text); letter-spacing: -1px;
+  }
+
+  .answer-row { display: flex; gap: 0.75rem; margin-top: 1rem; }
+  .answer-input {
+    flex: 1; padding: 0.85rem 1rem;
+    background: var(--surface2); color: var(--text);
+    border: 1.5px solid var(--border);
+    border-radius: 10px; font-family: 'Space Mono', monospace;
+    font-size: 1.3rem; font-weight: 700; text-align: center;
+    outline: none; transition: border-color 0.15s;
+  }
+  .answer-input:focus { border-color: var(--accent); }
+  .answer-input::placeholder { color: var(--muted); font-size: 1rem; font-family: 'Nunito', sans-serif; }
+
+  .feedback {
+    margin-top: 1rem; padding: 0.75rem 1.25rem;
+    border-radius: 10px; font-weight: 700;
+    text-align: center; font-size: 1.05rem;
+    display: none;
+  }
+  .feedback.correct { background: rgba(78,205,196,0.15); color: var(--easy); border: 1px solid rgba(78,205,196,0.3); display: block; }
+  .feedback.wrong   { background: rgba(255,107,107,0.15); color: var(--accent2); border: 1px solid rgba(255,107,107,0.3); display: block; }
+
+  /* ---- Quiz ---- */
+  .progress-bar-wrap {
+    height: 8px; background: var(--surface2); border-radius: 99px; margin-bottom: 1.25rem; overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%; background: linear-gradient(90deg, var(--easy), var(--accent));
+    border-radius: 99px; transition: width 0.4s ease;
+  }
+
+  .quiz-question { font-size: 1rem; color: var(--muted); margin-bottom: 0.25rem; font-weight: 600; }
+  .quiz-problem  { font-family: 'Space Mono', monospace; font-size: 2.2rem; font-weight: 700; margin-bottom: 1.25rem; }
+
+  .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .option-btn {
+    padding: 1rem; border-radius: 12px;
+    background: var(--surface2); color: var(--text);
+    border: 1.5px solid var(--border);
+    font-family: 'Space Mono', monospace; font-size: 1.2rem; font-weight: 700;
+    cursor: pointer; transition: all 0.15s; text-align: center;
+  }
+  .option-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .option-btn.correct { background: rgba(78,205,196,0.2); border-color: var(--easy); color: var(--easy); }
+  .option-btn.wrong   { background: rgba(255,107,107,0.2); border-color: var(--accent2); color: var(--accent2); }
+  .option-btn:disabled { cursor: default; }
+
+  /* ---- Results ---- */
+  .results-stars { text-align: center; font-size: 3rem; margin: 0.5rem 0; }
+  .results-score { text-align: center; font-family: 'Space Mono', monospace; font-size: 3.5rem; font-weight: 700; color: var(--accent); }
+  .results-label { text-align: center; color: var(--muted); margin-top: 4px; font-size: 0.9rem; }
+  .results-msg   { text-align: center; font-size: 1.15rem; font-weight: 700; margin: 1rem 0 0.25rem; }
+
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin: 1.25rem 0; }
+  .stat-box  { background: var(--surface2); border-radius: 12px; padding: 0.85rem; text-align: center; }
+  .stat-box  .sv { font-family: 'Space Mono', monospace; font-size: 1.5rem; font-weight: 700; }
+  .stat-box  .sl { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+
+  /* ---- Nav ---- */
+  .nav { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
+  .nav-btn {
+    flex: 1; padding: 0.65rem; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--muted); font-family: 'Nunito', sans-serif; font-size: 0.88rem; font-weight: 700;
+    cursor: pointer; transition: all 0.15s; text-align: center;
+  }
+  .nav-btn.active { background: var(--accent); color: #1a1830; border-color: var(--accent); }
+  .nav-btn:hover:not(.active) { color: var(--text); border-color: var(--border); }
+
+  /* ---- Tip box ---- */
+  .tip { background: rgba(78,205,196,0.08); border: 1px solid rgba(78,205,196,0.2); border-radius: 10px; padding: 0.75rem 1rem; font-size: 0.88rem; color: var(--muted); margin-top: 1rem; }
+  .tip strong { color: var(--easy); }
+
+  /* ---- Mode menu ---- */
+  .mode-card {
+    display: flex; align-items: center; gap: 1rem;
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: var(--radius); padding: 1.25rem;
+    cursor: pointer; transition: all 0.15s; margin-bottom: 0.75rem;
+  }
+  .mode-card:hover { border-color: var(--accent); transform: translateX(4px); }
+  .mode-icon { font-size: 2rem; width: 52px; height: 52px; background: var(--surface2); border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .mode-info h3 { font-size: 1.05rem; font-weight: 800; }
+  .mode-info p  { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+
+  @media (max-width: 480px) {
+    .logo h1 { font-size: 2rem; }
+    .problem-display { font-size: 2rem; }
+    .quiz-problem { font-size: 1.8rem; }
+    .diff-grid { grid-template-columns: repeat(3,1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="logo">
+    <h1>🧮 MathQuest</h1>
+    <p>Level up your math skills every day!</p>
+  </div>
+
+  <!-- SCORE BAR -->
+  <div class="scorebar">
+    <div class="score-item">
+      <div class="label">Total Score</div>
+      <div class="value" id="totalScore">0</div>
+    </div>
+    <div class="score-item">
+      <div class="label">Quizzes Done</div>
+      <div class="value" id="quizCount">0</div>
+    </div>
+    <div class="score-item">
+      <div class="label">Best Score</div>
+      <div class="value" id="bestScore">—</div>
+    </div>
+    <div class="score-item">
+      <div class="label">Difficulty</div>
+      <div class="value" id="diffLabel" style="font-size:1rem;color:var(--easy);">Easy</div>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <div class="nav">
+    <button class="nav-btn active" onclick="showScreen('home')">🏠 Home</button>
+    <button class="nav-btn" onclick="showScreen('daily')">📅 Daily</button>
+    <button class="nav-btn" onclick="showScreen('quiz-setup')">🎯 Quiz</button>
+  </div>
+
+  <!-- ========== HOME SCREEN ========== -->
+  <div class="screen active" id="screen-home">
+    <div class="card">
+      <div class="section-title">Choose Difficulty <span class="tag">Settings</span></div>
+      <div class="diff-grid">
+        <button class="diff-btn easy selected" onclick="setDifficulty('easy', this)">
+          <span class="emoji">🌱</span> Easy
+        </button>
+        <button class="diff-btn medium" onclick="setDifficulty('medium', this)">
+          <span class="emoji">🔥</span> Medium
+        </button>
+        <button class="diff-btn hard" onclick="setDifficulty('hard', this)">
+          <span class="emoji">💀</span> Hard
+        </button>
+      </div>
+      <div class="tip" id="diffTip"><strong>Easy mode:</strong> Addition and subtraction with small numbers. Great for warming up!</div>
+    </div>
+
+    <div class="section-title" style="margin-top:0.5rem">Where do you want to go?</div>
+    <div class="mode-card" onclick="showScreen('daily')">
+      <div class="mode-icon">📅</div>
+      <div class="mode-info">
+        <h3>Daily Problem</h3>
+        <p>One new math puzzle every day. Don't miss your streak!</p>
+      </div>
+    </div>
+    <div class="mode-card" onclick="showScreen('quiz-setup')">
+      <div class="mode-icon">🎯</div>
+      <div class="mode-info">
+        <h3>Quiz Mode</h3>
+        <p>10 questions, 4 choices each. Beat your high score!</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== DAILY SCREEN ========== -->
+  <div class="screen" id="screen-daily">
+    <div class="card">
+      <div class="section-title">📅 Daily Problem <span class="tag" id="dailyDiffTag">Easy</span></div>
+      <p style="color:var(--muted); font-size:0.9rem;">A fresh challenge just for today. Solve it to earn bonus points!</p>
+
+      <div class="problem-display" id="dailyProblem">Loading...</div>
+
+      <div class="answer-row">
+        <input class="answer-input" type="number" id="dailyAnswer" placeholder="Type your answer..." onkeydown="if(event.key==='Enter') checkDaily()">
+        <button class="btn btn-primary" style="width:auto;padding:0.85rem 1.5rem;margin:0;font-size:1rem;" onclick="checkDaily()">Check ✓</button>
+      </div>
+
+      <div class="feedback" id="dailyFeedback"></div>
+    </div>
+
+    <div class="card" id="dailyHintCard">
+      <div class="section-title">💡 Hint</div>
+      <p id="dailyHint" style="color:var(--muted); line-height:1.7;"></p>
+    </div>
+  </div>
+
+  <!-- ========== QUIZ SETUP ========== -->
+  <div class="screen" id="screen-quiz-setup">
+    <div class="card">
+      <div class="section-title">🎯 Quiz Mode <span class="tag">10 Questions</span></div>
+      <p style="color:var(--muted); margin-bottom:1rem; line-height:1.7;">
+        You'll get 10 multiple-choice questions based on your chosen difficulty.
+        Pick the right answer from 4 options. Each correct answer = <strong style="color:var(--accent)">10 points</strong>!
+      </p>
+      <button class="btn btn-primary" onclick="startQuiz()">🚀 Start Quiz!</button>
+      <button class="btn btn-secondary" onclick="showScreen('home')">← Change Difficulty</button>
+    </div>
+    <div class="tip">
+      <strong>Tip:</strong> Change your difficulty on the Home screen before starting. Current: <strong id="setupDiffLabel" style="color:var(--accent)">Easy</strong>
+    </div>
+  </div>
+
+  <!-- ========== QUIZ SCREEN ========== -->
+  <div class="screen" id="screen-quiz">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+        <span class="quiz-question" id="quizQuestionNum">Question 1 of 10</span>
+        <span style="font-family:'Space Mono',monospace; color:var(--accent); font-size:0.9rem;" id="quizScoreDisplay">0 pts</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="progressBar" style="width:0%"></div>
+      </div>
+      <div class="quiz-problem" id="quizProblem">3 + 5 = ?</div>
+      <div class="options-grid" id="optionsGrid"></div>
+      <div class="feedback" id="quizFeedback"></div>
+    </div>
+  </div>
+
+  <!-- ========== RESULTS SCREEN ========== -->
+  <div class="screen" id="screen-results">
+    <div class="card" style="text-align:center;">
+      <div class="results-stars" id="resultsStars">⭐⭐⭐</div>
+      <div class="results-score" id="resultsScore">100</div>
+      <div class="results-label">out of 100 points</div>
+      <div class="results-msg" id="resultsMsg">Amazing job!</div>
+    </div>
+    <div class="card">
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="sv" id="resCorrect" style="color:var(--easy)">—</div>
+          <div class="sl">Correct</div>
+        </div>
+        <div class="stat-box">
+          <div class="sv" id="resWrong" style="color:var(--accent2)">—</div>
+          <div class="sl">Wrong</div>
+        </div>
+        <div class="stat-box">
+          <div class="sv" id="resAccuracy" style="color:var(--accent)">—</div>
+          <div class="sl">Accuracy</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="startQuiz()">🔄 Play Again</button>
+      <button class="btn btn-secondary" onclick="showScreen('home')">🏠 Home</button>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+// ================================================================
+// MATHQUEST - Game Logic
+// ================================================================
+
+// --- State (stores all the important data) ---
+var state = {
+  difficulty: 'easy',   // 'easy', 'medium', 'hard'
+  totalScore: 0,
+  quizCount: 0,
+  bestScore: null,
+  // Quiz state
+  quiz: {
+    questions: [],
+    currentIndex: 0,
+    score: 0,
+    correct: 0,
+    wrong: 0,
+    answered: false
+  }
+};
+
+// --- Difficulty settings ---
+var diffSettings = {
+  easy: {
+    label: 'Easy', color: 'var(--easy)',
+    tip: '<strong>Easy mode:</strong> Addition and subtraction with small numbers. Great for warming up!',
+    hint: 'Try counting up or down on your fingers if you get stuck!',
+    dailyTag: 'Easy'
+  },
+  medium: {
+    label: 'Medium', color: 'var(--medium)',
+    tip: '<strong>Medium mode:</strong> Multiplication and division come into play. Stay sharp!',
+    hint: 'Remember your times tables! Try breaking big numbers into smaller parts.',
+    dailyTag: 'Medium'
+  },
+  hard: {
+    label: 'Hard', color: 'var(--hard)',
+    tip: '<strong>Hard mode:</strong> Bigger numbers, mixed operations. Only for brave mathletes!',
+    hint: 'Work step by step. Do what\'s inside brackets first, then multiply/divide, then add/subtract.',
+    dailyTag: 'Hard'
+  }
+};
+
+// ================================================================
+// MATH PROBLEM GENERATOR
+// ================================================================
+
+// This function makes a random math problem based on difficulty
+function makeProblem(difficulty) {
+  var a, b, answer, text;
+
+  if (difficulty === 'easy') {
+    // Easy: add or subtract numbers 1-20
+    a = randInt(1, 20);
+    b = randInt(1, 20);
+    var op = pick(['+', '-']);
+    if (op === '-' && b > a) { var tmp = a; a = b; b = tmp; } // keep answer positive
+    answer = op === '+' ? a + b : a - b;
+    text = a + ' ' + op + ' ' + b + ' = ?';
+
+  } else if (difficulty === 'medium') {
+    // Medium: multiply or divide with friendly numbers
+    var ops = pick(['×', '÷', '+', '-']);
+    if (ops === '×') {
+      a = randInt(2, 12); b = randInt(2, 12);
+      answer = a * b; text = a + ' × ' + b + ' = ?';
+    } else if (ops === '÷') {
+      b = randInt(2, 12); answer = randInt(2, 12);
+      a = b * answer; // make it divide evenly
+      text = a + ' ÷ ' + b + ' = ?';
+    } else if (ops === '+') {
+      a = randInt(20, 99); b = randInt(20, 99);
+      answer = a + b; text = a + ' + ' + b + ' = ?';
+    } else {
+      a = randInt(40, 99); b = randInt(10, a);
+      answer = a - b; text = a + ' - ' + b + ' = ?';
+    }
+
+  } else {
+    // Hard: bigger numbers, sometimes two operations
+    var type = randInt(1, 4);
+    if (type === 1) {
+      a = randInt(10, 30); b = randInt(10, 30); var c = randInt(5, 15);
+      answer = a * b - c; text = a + ' × ' + b + ' − ' + c + ' = ?';
+    } else if (type === 2) {
+      a = randInt(100, 999); b = randInt(100, 999);
+      answer = a + b; text = a + ' + ' + b + ' = ?';
+    } else if (type === 3) {
+      b = randInt(3, 15); answer = randInt(3, 20);
+      a = b * answer; var c2 = randInt(1, 10);
+      answer = answer + c2; a = a; // a÷b + c
+      // Let's simplify: a×b + c
+      a = randInt(5, 20); b = randInt(5, 20); var c3 = randInt(10, 50);
+      answer = a * b + c3; text = a + ' × ' + b + ' + ' + c3 + ' = ?';
+    } else {
+      a = randInt(50, 200); b = randInt(2, 12); var c4 = randInt(2, 12);
+      answer = a - b * c4; text = a + ' − ' + b + ' × ' + c4 + ' = ?';
+    }
+  }
+
+  return { text: text, answer: answer };
+}
+
+// Makes 3 wrong answer choices that are close to the real answer (so it's tricky!)
+function makeChoices(correctAnswer) {
+  var choices = [correctAnswer];
+  var tries = 0;
+  while (choices.length < 4 && tries < 50) {
+    tries++;
+    // Make a wrong answer close to the real one
+    var offset = randInt(-15, 15);
+    if (offset === 0) offset = 1;
+    var wrong = correctAnswer + offset;
+    // Don't add duplicate choices or negative answers for easy mode
+    if (!choices.includes(wrong) && wrong !== correctAnswer) {
+      choices.push(wrong);
+    }
+  }
+  // Shuffle so correct answer isn't always first
+  return shuffle(choices);
+}
+
+// ================================================================
+// DAILY PROBLEM
+// ================================================================
+function loadDaily() {
+  var prob = makeProblem(state.difficulty);
+  // Store the answer so we can check it later
+  window._dailyAnswer = prob.answer;
+  window._dailyAnswered = false;
+
+  document.getElementById('dailyProblem').textContent = prob.text;
+  document.getElementById('dailyAnswer').value = '';
+  document.getElementById('dailyFeedback').className = 'feedback';
+  document.getElementById('dailyFeedback').textContent = '';
+  document.getElementById('dailyAnswer').disabled = false;
+
+  // Update tags and hints
+  var d = diffSettings[state.difficulty];
+  document.getElementById('dailyDiffTag').textContent = d.label;
+  document.getElementById('dailyDiffTag').style.background = d.color;
+  document.getElementById('dailyHint').textContent = d.hint;
+}
+
+function checkDaily() {
+  if (window._dailyAnswered) return;
+
+  var input = document.getElementById('dailyAnswer').value.trim();
+  if (input === '') { alert('Please type your answer first!'); return; }
+
+  var userAnswer = parseInt(input, 10);
+  var fb = document.getElementById('dailyFeedback');
+
+  if (userAnswer === window._dailyAnswer) {
+    fb.className = 'feedback correct';
+    fb.textContent = '🎉 Correct! Great job! You earned 15 bonus points!';
+    state.totalScore += 15;
+    updateScoreBar();
+    window._dailyAnswered = true;
+    document.getElementById('dailyAnswer').disabled = true;
+  } else {
+    fb.className = 'feedback wrong';
+    fb.textContent = '❌ Not quite! The answer was ' + window._dailyAnswer + '. Try the quiz to practice more!';
+    window._dailyAnswered = true;
+    document.getElementById('dailyAnswer').disabled = true;
+  }
+}
+
+// ================================================================
+// QUIZ MODE
+// ================================================================
+function startQuiz() {
+  // Build 10 questions
+  state.quiz.questions = [];
+  state.quiz.currentIndex = 0;
+  state.quiz.score = 0;
+  state.quiz.correct = 0;
+  state.quiz.wrong = 0;
+  state.quiz.answered = false;
+
+  for (var i = 0; i < 10; i++) {
+    var prob = makeProblem(state.difficulty);
+    var choices = makeChoices(prob.answer);
+    state.quiz.questions.push({
+      text: prob.text,
+      answer: prob.answer,
+      choices: choices
+    });
+  }
+
+  showScreen('quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  var q = state.quiz.questions[state.quiz.currentIndex];
+  var num = state.quiz.currentIndex + 1;
+
+  document.getElementById('quizQuestionNum').textContent = 'Question ' + num + ' of 10';
+  document.getElementById('quizScoreDisplay').textContent = state.quiz.score + ' pts';
+  document.getElementById('quizProblem').textContent = q.text;
+  document.getElementById('quizFeedback').className = 'feedback';
+  document.getElementById('quizFeedback').textContent = '';
+
+  // Progress bar = how far through the quiz we are
+  var pct = ((num - 1) / 10) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+
+  // Build the 4 answer buttons
+  var grid = document.getElementById('optionsGrid');
+  grid.innerHTML = '';
+  q.choices.forEach(function(choice) {
+    var btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = choice;
+    btn.onclick = function() { selectAnswer(choice, q.answer, btn); };
+    grid.appendChild(btn);
+  });
+
+  state.quiz.answered = false;
+}
+
+function selectAnswer(chosen, correct, clickedBtn) {
+  // Don't let them answer twice for same question
+  if (state.quiz.answered) return;
+  state.quiz.answered = true;
+
+  // Disable all buttons
+  var allBtns = document.querySelectorAll('.option-btn');
+  allBtns.forEach(function(b) { b.disabled = true; });
+
+  var fb = document.getElementById('quizFeedback');
+
+  if (chosen === correct) {
+    clickedBtn.classList.add('correct');
+    state.quiz.score += 10;
+    state.quiz.correct += 1;
+    fb.className = 'feedback correct';
+    fb.textContent = '✅ Correct! +10 points';
+  } else {
+    clickedBtn.classList.add('wrong');
+    state.quiz.wrong += 1;
+    fb.className = 'feedback wrong';
+    fb.textContent = '❌ Wrong! The answer was ' + correct;
+    // Show which was correct
+    allBtns.forEach(function(b) {
+      if (parseInt(b.textContent) === correct || b.textContent == correct) {
+        b.classList.add('correct');
+      }
+    });
+  }
+
+  // Wait 1.2 seconds then go to next question
+  setTimeout(function() {
+    state.quiz.currentIndex += 1;
+    if (state.quiz.currentIndex >= 10) {
+      finishQuiz();
+    } else {
+      renderQuestion();
+    }
+  }, 1200);
+}
+
+function finishQuiz() {
+  // Update totals
+  state.quizCount += 1;
+  state.totalScore += state.quiz.score;
+  if (state.bestScore === null || state.quiz.score > state.bestScore) {
+    state.bestScore = state.quiz.score;
+  }
+  updateScoreBar();
+
+  // Progress bar to 100%
+  document.getElementById('progressBar').style.width = '100%';
+
+  // Show results
+  showScreen('results');
+
+  var score = state.quiz.score;
+  document.getElementById('resultsScore').textContent = score;
+  document.getElementById('resCorrect').textContent = state.quiz.correct;
+  document.getElementById('resWrong').textContent = state.quiz.wrong;
+  document.getElementById('resAccuracy').textContent = state.quiz.correct * 10 + '%';
+
+  // Stars and message based on score
+  var stars, msg;
+  if (score === 100) {
+    stars = '🌟🌟🌟'; msg = 'PERFECT SCORE! You\'re a Math Master! 🏆';
+  } else if (score >= 80) {
+    stars = '⭐⭐⭐'; msg = 'Excellent! Almost perfect — keep it up!';
+  } else if (score >= 60) {
+    stars = '⭐⭐'; msg = 'Good work! Practice a bit more and you\'ll nail it!';
+  } else if (score >= 40) {
+    stars = '⭐'; msg = 'Nice try! Keep practicing — you\'ll improve!';
+  } else {
+    stars = '🔄'; msg = 'Don\'t give up! Every mistake is a chance to learn!';
+  }
+  document.getElementById('resultsStars').textContent = stars;
+  document.getElementById('resultsMsg').textContent = msg;
+}
+
+// ================================================================
+// UI HELPERS
+// ================================================================
+function showScreen(name) {
+  // Hide all screens
+  document.querySelectorAll('.screen').forEach(function(s) {
+    s.classList.remove('active');
+  });
+  // Show the one we want
+  document.getElementById('screen-' + name).classList.add('active');
+
+  // Update nav buttons
+  document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.remove('active'); });
+  var navMap = { home: 0, daily: 1, 'quiz-setup': 2, quiz: 2, results: 2 };
+  if (navMap[name] !== undefined) {
+    document.querySelectorAll('.nav-btn')[navMap[name]].classList.add('active');
+  }
+
+  // If going to daily, generate a problem
+  if (name === 'daily') loadDaily();
+  // If going to quiz-setup, update label
+  if (name === 'quiz-setup') {
+    document.getElementById('setupDiffLabel').textContent = diffSettings[state.difficulty].label;
+  }
+}
+
+function setDifficulty(diff, btn) {
+  state.difficulty = diff;
+  // Update selected button style
+  document.querySelectorAll('.diff-btn').forEach(function(b) { b.classList.remove('selected'); });
+  btn.classList.add('selected');
+  // Update tip text
+  document.getElementById('diffTip').innerHTML = diffSettings[diff].tip;
+  // Update score bar label
+  updateScoreBar();
+}
+
+function updateScoreBar() {
+  document.getElementById('totalScore').textContent = state.totalScore;
+  document.getElementById('quizCount').textContent = state.quizCount;
+  document.getElementById('bestScore').textContent = state.bestScore !== null ? state.bestScore : '—';
+  var d = diffSettings[state.difficulty];
+  document.getElementById('diffLabel').textContent = d.label;
+  document.getElementById('diffLabel').style.color = d.color;
+}
+
+// ================================================================
+// UTILITY FUNCTIONS (small helpers used throughout the code)
+// ================================================================
+
+// Returns a random whole number between min and max (inclusive)
+function randInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+// Picks a random item from an array
+function pick(arr) {
+  return arr[randInt(0, arr.length - 1)];
+}
+
+// Shuffles an array into random order (Fisher-Yates algorithm)
+function shuffle(arr) {
+  var a = arr.slice(); // copy the array
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = randInt(0, i);
+    var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+// ================================================================
+// START THE APP
+// ================================================================
+updateScoreBar();
+</script>
+</body>
+</html>
